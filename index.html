@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>TeamUp — Найди команду</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0f1724;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 100vh; font-family: 'Inter', sans-serif; padding: 20px;
+  }
+  .label { color:#8e9eae; font-size: 13px; margin-bottom: 16px; letter-spacing: 0.5px; background: #1e2a36; padding: 6px 16px; border-radius: 40px; }
+  .phone {
+    width: 375px; height: 720px;
+    background: #17212b; border-radius: 44px; overflow: hidden;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.06);
+    position: relative; display: flex; flex-direction: column;
+  }
+  .tg-header {
+    background: #1f2c38; padding: 14px 16px 12px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .tg-back { color: #5aabf7; font-size: 26px; cursor: pointer; padding: 4px 8px 4px 0; line-height: 1; font-weight: 500; background: none; border: none; font-family: monospace; }
+  .tg-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, #5aabf7, #2d7dd2);
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .tg-info { flex: 1; }
+  .tg-name { color: #fff; font-size: 15px; font-weight: 600; }
+  .tg-status { color: #71a9d4; font-size: 12px; }
+
+  .screen { display: none; flex-direction: column; height: 100%; }
+  .screen.active { display: flex; }
+
+  .chat-area {
+    flex: 1; display: flex; flex-direction: column;
+    overflow: hidden; position: relative;
+  }
+  .chat {
+    flex: 1; padding: 16px 12px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .chat::-webkit-scrollbar { width: 4px; }
+  .chat::-webkit-scrollbar-track { background: #1f2c38; border-radius: 4px; }
+  .chat::-webkit-scrollbar-thumb { background: #3e5a6f; border-radius: 4px; }
+
+  .btn-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 10px 12px 12px; flex-shrink: 0;
+    background: #17212b;
+    border-top: 1px solid rgba(255,255,255,0.04);
+  }
+  .btn {
+    background: #232e3c; border: 1px solid #3a4a5c;
+    color: #5aabf7; padding: 9px 16px; border-radius: 32px;
+    font-size: 13px; font-family: 'Inter', sans-serif;
+    cursor: pointer; transition: all 0.18s; font-weight: 500;
+  }
+  .btn:hover { background: #2d3f52; border-color: #5aabf7; }
+  .btn.selected { background: #2b5278; border-color: #5aabf7; color: #fff; }
+
+  .tg-input {
+    background: #1f2c38; padding: 10px 16px;
+    display: flex; align-items: center; gap: 10px;
+    border-top: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
+  }
+  .tg-input input {
+    flex: 1; background: #17212b; border: none; border-radius: 24px;
+    padding: 10px 16px; color: #cddae9; font-size: 14px;
+    font-family: 'Inter', sans-serif; outline: none;
+  }
+  .tg-send {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: #2b5278; border: none; color: #8fcbff;
+    font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .msg-bot { display: flex; align-items: flex-end; gap: 8px; }
+  .msg-bot .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #5aabf7, #2d7dd2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .bubble-bot {
+    background: #232e3c; color: #e8eaed;
+    padding: 10px 14px; border-radius: 18px 18px 18px 6px;
+    font-size: 14px; line-height: 1.5; max-width: 260px;
+  }
+  .bubble-bot b { color: #5aabf7; }
+  .msg-user { display: flex; justify-content: flex-end; }
+  .bubble-user {
+    background: #2b5278; color: #fff;
+padding: 10px 14px; border-radius: 18px 18px 6px 18px;
+    font-size: 14px; max-width: 220px;
+  }
+
+  .card-screen {
+    flex: 1; padding: 14px 12px;
+    display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+  }
+  .card-title { color: #8899aa; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .card {
+    background: #1e2a32; border-radius: 24px; padding: 18px;
+    border: 1px solid rgba(90,171,247,0.15);
+  }
+  .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .card-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+  }
+  .card-name { color: #fff; font-size: 16px; font-weight: 700; }
+  .card-sub { color: #71a9d4; font-size: 12px; margin-top: 2px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .tag {
+    background: #11212e; border: 1px solid #2f4b60;
+    color: #bbd4f0; padding: 5px 12px; border-radius: 24px; font-size: 12px;
+  }
+  .tag.green { border-color: #2d6a4f; color: #6fcf97; background: #0f2c20; }
+  .tag.blue { border-color: #2b5278; color: #5aabf7; background: #0a1e2c; }
+  .card-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .card-label { color: #8899aa; font-size: 13px; }
+  .card-val { color: #e8eaed; font-size: 13px; font-weight: 500; }
+  .card-btns { display: flex; gap: 12px; margin-top: 14px; }
+  .card-btn-no, .card-btn-yes {
+    flex: 1; padding: 12px; border-radius: 18px;
+    font-size: 18px; cursor: pointer;
+    font-family: 'Inter', sans-serif; font-weight: 600;
+    transition: all 0.2s;
+  }
+  .card-btn-no {
+    border: 1px solid #4a5d6e; background: #1b2935;
+    color: #e77c7c;
+  }
+  .card-btn-no:hover { background: #2a1f2a; border-color: #ff8a8a; }
+  .card-btn-yes {
+    border: none; background: linear-gradient(135deg, #2b5f7a, #1a3f55);
+    color: #b3e4ff;
+  }
+  .card-btn-yes:hover { background: linear-gradient(135deg, #3a7a9a, #2b5278); color: #fff; }
+
+  .skip-toast {
+    background: #141f2a; border-radius: 14px; padding: 10px 12px;
+    color: #a1c2e0; font-size: 13px; text-align: center;
+    border-left: 4px solid #5aabf7;
+  }
+
+  .match-screen {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px 20px; text-align: center; gap: 18px; overflow-y: auto;
+  }
+  .match-emoji { font-size: 68px; animation: pop 0.4s ease; }
+  @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 80% { transform: scale(1.1); } 100% { transform: scale(1); } }
+  .match-title { color: #fff; font-size: 28px; font-weight: 800; }
+  .match-sub { color: #71a9d4; font-size: 14px; line-height: 1.5; }
+  .match-members {
+    background: #1b2935; border-radius: 28px; padding: 18px;
+    width: 100%; border: 1px solid #2f5b78;
+  }
+  .member { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+  .member:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .member-av {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .member-name { color: #eef3fc; font-size: 15px; font-weight: 600; }
+  .member-role { color: #8bbbea; font-size: 12px; }
+  .match-btn {
+    background: linear-gradient(135deg, #2b5a74, #1c4056);
+    border: none; color: #ddf0ff;
+    padding: 14px 20px; border-radius: 32px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    width: 100%;
+  }
+  .match-btn:hover { background: linear-gradient(135deg, #3a7a9a, #2b5278); }
+
+  .progress { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #394e60; transition: background 0.2s; }
+  .dot.active { background: #5aabf7; width: 18px; border-radius: 10px; }
+  .nav-hint { color: #6e8cad; font-size: 11px; margin-top: 10px; letter-spacing: 0.4px; background: #0c1720; padding: 5px 12px; border-radius: 30px; }
+</style>
+</head>
+<body>
+<div class="label">🤝 TeamUp — найди идеальную команду для проекта</div>
+
+<div class="phone">
+
+  <!-- ЭКРАН 1: выбор предмета -->
+  <div class="screen active" id="screen1">
+    <div class="tg-header">
+      <div class="tg-avatar">🤝</div>
+      <div class="tg-info">
+        <div class="tg-name">TeamUp</div>
+        <div class="tg-status">онлайн</div>
+      </div>
+    </div>
+    <div class="chat-area">
+      <div class="chat" id="chat1">
+        <div class="msg-bot">
+          <div class="avatar">🤝</div>
+          <div class="bubble-bot">Привет! Я помогу тебе найти команду для проекта 👋<br><br>Для какого предмета ищешь людей?</div>
+        </div>
+      </div>
+      <div class="btn-row" id="subject-btns">
+        <button class="btn" data-subj="Дизайн-мышление">🎨 Дизайн-мышление</button>
+        <button class="btn" data-subj="Маркетинг">📊 Маркетинг</button>
+        <button class="btn" data-subj="ИТ-проект">💻 ИТ-проект</button>
+        <button class="btn" data-subj="Управление продуктом">🚀 Управление</button>
+      </div>
+      <div class="tg-input">
+        <input type="text" placeholder="Написать сообщение...">
+        <button class="tg-send">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 2: навыки + оценка -->
+  <div class="screen" id="screen2">
+    <div class="tg-header">
+      <button class="tg-back" onclick="goToScreen(1)">‹</button>
+      <div class="tg-avatar">🤝</div>
+      <div class="tg-info">
+        <div class="tg-name">TeamUp</div>
+        <div class="tg-status">подбор</div>
+      </div>
+    </div>
+    <div class="chat-area">
+      <div class="chat" id="chat2">
+        <div class="msg-bot"><div class="avatar">🤝</div><div class="bubble-bot" id="subjectConfirm">Отлично! 🎨 <b>Дизайн-мышление</b><br><br>Какую оценку хочешь получить?</div></div>
+        <div class="msg-user" id="gradeMsg"></div>
+        <div class="msg-bot"><div class="avatar">🤝</div><div class="bubble-bot">Что умеешь делать лучше всего?<br><br>Выбери <b>2 навыка</b> — и я найду тебе команду 👇</div></div>
+      </div>
+      <div class="btn-row" id="skill-btns">
+        <button class="btn" data-skill="🎤 Презентации">🎤 Презентации</button>
+        <button class="btn" data-skill="🎨 Дизайн">🎨 Дизайн</button>
+        <button class="btn" data-skill="📊 Аналитика">📊 Аналитика</button>
+        <button class="btn" data-skill="✍️ Тексты">✍️ Тексты</button>
+        <button class="btn" data-skill="💻 Код">💻 Код</button>
+      </div>
+      <div class="tg-input">
+        <input type="text" placeholder="Ввести вручную...">
+        <button class="tg-send">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 3: карточки кандидатов -->
+  <div class="screen" id="screenCards">
+    <div class="tg-header">
+      <button class="tg-back" onclick="goToScreen(2)">‹</button>
+      <div class="tg-avatar">🤝</div>
+      <div class="tg-info">
+        <div class="tg-name">TeamUp</div>
+        <div class="tg-status" id="cardStatus">найдено 6 совпадений</div>
+      </div>
+    </div>
+    <div class="card-screen" id="cardContainer"></div>
+  </div>
+
+  <!-- ЭКРАН 4: Мэтч! -->
+  <div class="screen" id="screenMatch">
+    <div class="tg-header">
+      <div class="tg-avatar">🤝</div>
+      <div class="tg-info"><div class="tg-name">TeamUp</div><div class="tg-status">успех!</div></div>
+    </div>
+    <div class="match-screen" id="matchContent"></div>
+  </div>
+
+  <!-- ЭКРАН 5: Чат команды -->
+  <div class="screen" id="screenChat">
+    <div class="tg-header">
+      <button class="tg-back" onclick="goToScreen(4)">‹</button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <div style="width:32px;height:32px;border-radius:50%;background:#2b5278;display:flex;align-items:center;justify-content:center;">👤</div>
+        <div style="width:32px;height:32px;border-radius:50%;background:#6a2d6a;display:flex;align-items:center;justify-content:center;margin-left:-8px;">👩‍🎨</div>
+        <div style="width:32px;height:32px;border-radius:50%;background:#3a6a2d;display:flex;align-items:center;justify-content:center;margin-left:-8px;">👨‍💼</div>
+</div>
+      <div class="tg-info"><div class="tg-name">Команда: дизайн-мышление</div><div class="tg-status">3 участника</div></div>
+    </div>
+    <div class="chat-area">
+      <div class="chat" id="teamChat">
+        <div style="text-align:center; color:#8aaec0; font-size:11px; background:#1b2732; border-radius:16px; padding:8px;">🤝 TeamUp создал чат автоматически</div>
+        <div class="msg-bot"><div class="avatar">🤝</div><div class="bubble-bot"><b>Команда собрана!</b> Ваши цели совпадают: все хотят 5️⃣. Удачи в проекте!</div></div>
+        <div class="msg-user"><div class="bubble-user">Отлично, давайте созвонимся!</div></div>
+      </div>
+      <div class="tg-input"><input type="text" placeholder="Написать в командный чат..."><button class="tg-send">➤</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="progress">
+  <div class="dot active" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div><div class="dot" id="d4"></div><div class="dot" id="d5"></div>
+</div>
+<div class="nav-hint" id="nav-hint">ЭКРАН 1 — Выбор предмета</div>
+
+<script>
+  // ==================== КАНДИДАТЫ (6 человек) ====================
+  const candidates = [
+    { id: 1, name: "Артём К.", course: "2 курс · Менеджмент", rating: 3.2, avatar: "🧑‍💻", gradeTarget: "3️⃣", skills: ["💻 Код", "📊 Аналитика"], availability: "только утром", compatText: "⚠️ Разные цели", compatGood: false, gradeMatch: false, color: "linear-gradient(135deg,#2d6a4f,#1a4a2f)" },
+    { id: 2, name: "Маша Л.", course: "2 курс · Реклама и PR", rating: 4.9, avatar: "👩‍🎨", gradeTarget: "5️⃣", skills: ["✍️ Тексты", "🎨 Дизайн"], availability: "вечера, выходные", compatText: "✅ Цели совпадают!", compatGood: true, gradeMatch: true, color: "linear-gradient(135deg,#6a2d6a,#4a1a6a)" },
+    { id: 3, name: "Дима Р.", course: "3 курс · Бизнес-информатика", rating: 4.7, avatar: "👨‍💼", gradeTarget: "5️⃣", skills: ["📊 Аналитика", "🎤 Презентации"], availability: "вечера", compatText: "✅ Отличная совместимость", compatGood: true, gradeMatch: true, color: "linear-gradient(135deg,#3a6a2d,#1a4a1a)" },
+    { id: 4, name: "Алиса В.", course: "1 курс · Дизайн", rating: 4.2, avatar: "🎨", gradeTarget: "5️⃣", skills: ["🎨 Дизайн", "✍️ Тексты"], availability: "выходные", compatText: "✅ Цели совпадают", compatGood: true, gradeMatch: true, color: "linear-gradient(135deg,#c94f4f,#8a2b2b)" },
+    { id: 5, name: "Павел С.", course: "2 курс · Маркетинг", rating: 3.8, avatar: "📈", gradeTarget: "4️⃣", skills: ["🎤 Презентации", "📊 Аналитика"], availability: "после 18:00", compatText: "⚠️ Разные ожидания", compatGood: false, gradeMatch: false, color: "linear-gradient(135deg,#4f6f8f,#2a3e5a)" },
+    { id: 6, name: "Соня К.", course: "3 курс · Управление", rating: 5.0, avatar: "⭐️", gradeTarget: "5️⃣", skills: ["🎤 Презентации", "💻 Код"], availability: "утро + вечер", compatText: "✅ Идеальный матч!", compatGood: true, gradeMatch: true, color: "linear-gradient(135deg,#e0a82b,#a06010)" }
+  ];
+
+  // Глобальные переменные
+  let currentScreen = 1;
+  let selectedSubject = "Дизайн-мышление";
+  let userSkills = [];
+  let skillCount = 0;
+  let gradeSelected = false;
+  let likedMembers = [];
+  let skippedIds = new Set();
+  let currentQueue = [];
+  let currentCardIndex = 0;
+
+  // Навигация
+  window.goToScreen = function(n) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    if (n === 1) document.getElementById('screen1').classList.add('active');
+    else if (n === 2) document.getElementById('screen2').classList.add('active');
+    else if (n === 3) document.getElementById('screenCards').classList.add('active');
+    else if (n === 4) document.getElementById('screenMatch').classList.add('active');
+    else if (n === 5) document.getElementById('screenChat').classList.add('active');
+    currentScreen = n;
+    
+    const dots = ['d1','d2','d3','d4','d5'];
+    for (let i = 0; i < dots.length; i++) {
+      const dot = document.getElementById(dots[i]);
+      if (dot) dot.classList.toggle('active', i+1 === n);
+    }
+const hints = ['Выбор предмета', 'Навыки + цель', 'Поиск напарников', 'Мэтч!', 'Командный чат'];
+    const hintEl = document.getElementById('nav-hint');
+    if (hintEl) hintEl.textContent = `ЭКРАН ${n} из 5 — ${hints[n-1]}`;
+  };
+
+  // Выбор предмета (экран 1)
+  document.querySelectorAll('#subject-btns .btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      selectedSubject = this.getAttribute('data-subj');
+      const chatDiv = document.getElementById('chat1');
+      const userMsg = document.createElement('div');
+      userMsg.className = 'msg-user';
+      userMsg.innerHTML = `<div class="bubble-user">${selectedSubject}</div>`;
+      chatDiv.appendChild(userMsg);
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+      document.getElementById('subject-btns').style.display = 'none';
+      
+      setTimeout(() => {
+        const confirmSpan = document.getElementById('subjectConfirm');
+        if (confirmSpan) confirmSpan.innerHTML = `Отлично! 🎨 <b>${selectedSubject}</b><br><br>Какую оценку хочешь получить?`;
+        goToScreen(2);
+      }, 400);
+    });
+  });
+
+  // Отправка оценки
+  function setGrade() {
+    if (gradeSelected) return;
+    gradeSelected = true;
+    const gradeMsgDiv = document.getElementById('gradeMsg');
+    if (gradeMsgDiv) gradeMsgDiv.innerHTML = '<div class="bubble-user">Хочу пятёрку 💪</div>';
+    const chat2 = document.getElementById('chat2');
+    if (chat2) chat2.scrollTop = chat2.scrollHeight;
+  }
+
+  // Выбор навыков (экран 2)
+  document.querySelectorAll('#skill-btns .btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      if (!gradeSelected) setGrade();
+      
+      const skill = this.getAttribute('data-skill');
+      if (this.classList.contains('selected')) {
+        this.classList.remove('selected');
+        skillCount--;
+        userSkills = userSkills.filter(s => s !== skill);
+      } else {
+        if (skillCount >= 2) return;
+        this.classList.add('selected');
+        skillCount++;
+        userSkills.push(skill);
+      }
+      
+      if (skillCount === 2) {
+        setTimeout(() => startCardStack(), 500);
+      }
+    });
+  });
+
+  // Запуск показа карточек
+  function startCardStack() {
+    likedMembers = [];
+    skippedIds.clear();
+    currentQueue = [...candidates];
+    currentCardIndex = 0;
+    
+    const statusEl = document.getElementById('cardStatus');
+    if (statusEl) statusEl.innerText = `найдено ${currentQueue.length} совпадений`;
+    renderCurrentCard();
+    goToScreen(3);
+  }
+
+  // Отрисовка текущей карточки
+  function renderCurrentCard() {
+    const container = document.getElementById('cardContainer');
+    if (!container) return;
+    
+    if (currentCardIndex >= currentQueue.length) {
+      finishMatching();
+      return;
+    }
+    
+    const c = currentQueue[currentCardIndex];
+    const gradeTagClass = c.gradeTarget === "5️⃣" ? "green" : "";
+    
+    const html = `
+      <div style="display:flex; justify-content:space-between;">
+        <div class="card-title">Потенциальные напарники</div>
+        <div style="color:#5aabf7; font-size:12px;">${currentCardIndex+1} из ${currentQueue.length}</div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-avatar" style="background:${c.color}">${c.avatar}</div>
+          <div>
+            <div class="card-name">${c.name}</div>
+            <div class="card-sub">${c.course}</div>
+          </div>
+          <div style="margin-left:auto; color:#f4c430;">★ ${c.rating}</div>
+        </div>
+        <div class="tag-row">
+          <span class="tag ${gradeTagClass}">хочет ${c.gradeTarget}</span>
+          ${c.skills.map(sk => `<span class="tag blue">${sk}</span>`).join('')}
+        </div>
+        <div class="card-row">
+          <span class="card-label">⏰ Доступность</span>
+          <span class="card-val">${c.availability}</span>
+        </div>
+        <div class="card-row">
+          <span class="card-label">🤝 Совместимость</span>
+          <span class="card-val" style="color:${c.compatGood ? '#52b788' : '#e05c5c'};">${c.compatText}</span>
+        </div>
+<div class="card-btns">
+          <button class="card-btn-no" id="rejectBtn">✕ Пропустить</button>
+          <button class="card-btn-yes" id="acceptBtn">✓ Пригласить</button>
+        </div>
+      </div>
+      <div class="skip-toast">✕ — не подходит | ✓ — добавить в команду (только если цели совпадают)</div>
+    `;
+    container.innerHTML = html;
+    
+    const rejectBtn = document.getElementById('rejectBtn');
+    const acceptBtn = document.getElementById('acceptBtn');
+    
+    if (rejectBtn) {
+      rejectBtn.onclick = () => {
+        skippedIds.add(c.id);
+        nextCard();
+      };
+    }
+    
+    if (acceptBtn) {
+      acceptBtn.onclick = () => {
+        if (c.compatGood && c.gradeTarget === "5️⃣") {
+          likedMembers.push({ 
+            id: c.id, 
+            name: c.name, 
+            avatar: c.avatar, 
+            role: c.skills.join(' / '), 
+            color: c.color 
+          });
+          nextCard();
+        } else {
+          const toast = document.createElement('div');
+          toast.className = 'skip-toast';
+          toast.style.background = "#2e1a2a";
+          toast.style.borderLeftColor = "#e05c5c";
+          toast.innerText = `⚠️ ${c.name} не подходит по целям/совместимости, поиск продолжается...`;
+          container.appendChild(toast);
+          setTimeout(() => toast.remove(), 1500);
+          skippedIds.add(c.id);
+          nextCard();
+        }
+      };
+    }
+  }
+
+  function nextCard() {
+    currentCardIndex++;
+    if (currentCardIndex >= currentQueue.length) {
+      finishMatching();
+    } else {
+      renderCurrentCard();
+      const statusEl = document.getElementById('cardStatus');
+      if (statusEl) statusEl.innerText = `найдено ${currentQueue.length} совпадений`;
+    }
+  }
+
+  function finishMatching() {
+    if (likedMembers.length === 0) {
+      const bestMatch = candidates.find(c => c.id === 2);
+      if (bestMatch) {
+        likedMembers.push({ 
+          id: bestMatch.id, 
+          name: bestMatch.name, 
+          avatar: bestMatch.avatar, 
+          role: bestMatch.skills.join(' / '), 
+          color: bestMatch.color 
+        });
+      }
+    }
+    
+    const team = [
+      { name: "Ты", avatar: "👤", role: userSkills.join(' / ') || "Креатив", color: "#2b5278" },
+      ...likedMembers
+    ];
+    
+    const matchHtml = `
+      <div class="match-emoji">🎉🔥</div>
+      <div class="match-title">Мэтч!</div>
+      <div class="match-sub">Ваши цели совпали — все хотят пятёрку.<br>Команда собрана автоматически!</div>
+      <div class="match-members">
+        <div style="color:#8899aa; font-size:11px; margin-bottom:10px;">Твоя команда</div>
+        ${team.map(m => `
+          <div class="member">
+            <div class="member-av" style="background:${m.color || '#2b5278'}">${m.avatar}</div>
+            <div>
+              <div class="member-name">${m.name}</div>
+              <div class="member-role">${m.role || 'участник'}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <button class="match-btn" id="openChatBtn">💬 Открыть общий чат →</button>
+    `;
+    
+    const matchContent = document.getElementById('matchContent');
+    if (matchContent) matchContent.innerHTML = matchHtml;
+    
+    const openChatBtn = document.getElementById('openChatBtn');
+    if (openChatBtn) openChatBtn.onclick = () => goToScreen(5);
+    
+    goToScreen(4);
+  }
+
+  // Сброс состояния при возврате
+  function resetAppState() {
+    skillCount = 0;
+    userSkills = [];
+    gradeSelected = false;
+    likedMembers = [];
+    skippedIds.clear();
+    document.querySelectorAll('#skill-btns .btn').forEach(btn => btn.classList.remove('selected'));
+    const subjectBtns = document.getElementById('subject-btns');
+    if (subjectBtns) subjectBtns.style.display = 'flex';
+    const gradeMsgDiv = document.getElementById('gradeMsg');
+    if (gradeMsgDiv) gradeMsgDiv.innerHTML = '';
+    const chat1 = document.getElementById('chat1');
+    if (chat1) {
+      chat1.innerHTML = `
+        <div class="msg-bot">
+          <div class="avatar">🤝</div>
+<div class="bubble-bot">Привет! Я помогу тебе найти команду для проекта 👋<br><br>Для какого предмета ищешь людей?</div>
+        </div>
+      `;
+    }
+  }
+  
+  // Переопределяем goToScreen с добавлением сброса
+  const originalGoTo = window.goToScreen;
+  window.goToScreen = function(n) {
+    if (n === 1 && currentScreen !== 1) {
+      resetAppState();
+    }
+    originalGoTo(n);
+  };
+</script>
+</body>
+</html>
